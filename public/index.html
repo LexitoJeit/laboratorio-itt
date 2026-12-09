@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel - Laboratorios de Electrónica ITT</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-brand">
+            <span>⚡ Laboratorios de Electrónica · ITT</span>
+        </div>
+        <div class="nav-user">
+            <span id="infoUsuario">Cargando...</span>
+            <span id="badgeRol" class="rol-pill"></span>
+            <button id="btnLogout" class="btn btn-danger btn-sm">Cerrar Sesión</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="alertaGlobal" class="msg-box oculto"></div>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="sec-materiales">📦 Caseta e Inventario</button>
+            <button class="tab-btn" data-tab="sec-prestamos">📋 Vales de Préstamo</button>
+            <button class="tab-btn" data-tab="sec-mesas">🖥️ Mesas por Laboratorio</button>
+            <button class="tab-btn" data-tab="sec-mantenimiento">🛠️ Mantenimiento</button>
+        </nav>
+
+        <!-- ==================== 1. CASETA E INVENTARIO ==================== -->
+        <section id="sec-materiales" class="tab-panel">
+            <div class="card solo-admin oculto">
+                <h2>➕ Registrar Material en Caseta</h2>
+                <form id="formMaterial" class="form-grid">
+                    <label>Nombre del Material
+                        <input type="text" id="matNombre" placeholder="Ej. Multímetro Fluke 115" required>
+                    </label>
+                    <label>Categoría
+                        <select id="matCategoria">
+                            <option value="instrumento">Instrumento</option>
+                            <option value="puntas">Puntas / Cables</option>
+                            <option value="herramienta">Herramienta</option>
+                            <option value="componente">Componente</option>
+                        </select>
+                    </label>
+                    <label>Stock Total
+                        <input type="number" id="matStock" min="1" value="10" required>
+                    </label>
+                    <label>Datasheet (PDF opcional)
+                        <input type="file" id="matPdf" accept="application/pdf">
+                    </label>
+                    <label class="check-inline">
+                        <input type="checkbox" id="matConsumible"> Es consumible (no se devuelve)
+                    </label>
+                    <button type="submit" class="btn btn-primary">Guardar Material</button>
+                </form>
+
+                <hr style="margin: 18px 0; border: none; border-top: 1px solid #e2e8f0;">
+
+                <div class="toolbar">
+                    <div>
+                        <strong>Sincronización Excel (.xlsx):</strong>
+                        <span id="textoUltimaImport" style="font-size:0.84rem; color:#64748b; margin-left:6px;"></span>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <a href="/api/materiales/excel" class="btn btn-ok btn-sm">⬇️ Exportar Excel</a>
+                        <form id="formExcel" style="display:flex; gap:6px; align-items:center;">
+                            <input type="file" id="archivoExcel" accept=".xlsx" required style="padding:4px; font-size:0.8rem;">
+                            <button type="submit" class="btn btn-accent btn-sm">⬆️ Importar Excel</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <h2>Inventario Disponible en Caseta</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <input type="text" id="buscarMaterial" placeholder="Buscar material...">
+                        <select id="filtroCategoria">
+                            <option value="">Todas las categorías</option>
+                            <option value="instrumento">Instrumentos</option>
+                            <option value="puntas">Puntas</option>
+                            <option value="herramienta">Herramientas</option>
+                            <option value="componente">Componentes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Material</th>
+                                <th>Categoría</th>
+                                <th>Tipo</th>
+                                <th>Disponible / Total</th>
+                                <th>Datasheet</th>
+                                <th class="solo-admin oculto">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMateriales"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. VALES DE PRÉSTAMO ==================== -->
+        <section id="sec-prestamos" class="tab-panel oculto">
+            <div class="card">
+                <h2 id="tituloFormPrestamo">📝 Solicitar Material a Caseta</h2>
+                <form id="formPrestamo" class="form-stack">
+                    <div class="form-grid">
+                        <label id="campoMatriculaPrestamo" class="solo-admin oculto">Matrícula del Estudiante
+                            <input type="text" id="prestMatricula" placeholder="Ej. 23210450">
+                        </label>
+                        <label>Laboratorio Destino
+                            <select id="prestLab" required>
+                                <option value="analogica">Electrónica Analógica</option>
+                                <option value="digital">Electrónica Digital</option>
+                                <option value="potencia">Electrónica de Potencia</option>
+                            </select>
+                        </label>
+                        <label>Material
+                            <select id="prestSelectMaterial"></select>
+                        </label>
+                        <label>Cantidad
+                            <input type="number" id="prestCantidad" min="1" value="1">
+                        </label>
+                        <button type="button" id="btnAgregarItem" class="btn btn-accent">+ Agregar al Vale</button>
+                    </div>
+
+                    <div id="listaCarrito" class="msg-box msg-warn oculto"></div>
+                    <button type="submit" id="btnSubmitPrestamo" class="btn btn-primary">Enviar Solicitud a Caseta</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Historial de Vales y Solicitudes</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Folio</th>
+                                <th>Laboratorio</th>
+                                <th>Estudiante</th>
+                                <th>Materiales</th>
+                                <th>Fecha</th>
+                                <th>Estado</th>
+                                <th class="solo-admin oculto">Gestión</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaPrestamos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. MESAS POR LABORATORIO ==================== -->
+        <section id="sec-mesas" class="tab-panel oculto">
+            <div class="card">
+                <div class="toolbar">
+                    <h2>Estaciones Fijas por Sala (8 Mesas)</h2>
+                    <label style="flex-direction:row; align-items:center; gap:8px;">
+                        Seleccionar Sala:
+                        <select id="selectLabMesas">
+                            <option value="analogica">Laboratorio de Analógica</option>
+                            <option value="digital">Laboratorio de Digital</option>
+                            <option value="potencia">Laboratorio de Potencia</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="contenedorMesas" class="mesas-grid"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 4. MANTENIMIENTO ==================== -->
+        <section id="sec-mantenimiento" class="tab-panel oculto">
+            <div class="card">
+                <h2>🚨 Reportar Falla en Equipo de Mesa</h2>
+                <form id="formMantenimiento" class="form-grid">
+                    <label>Sala
+                        <select id="mantLab">
+                            <option value="analogica">Analógica</option>
+                            <option value="digital">Digital</option>
+                            <option value="potencia">Potencia</option>
+                        </select>
+                    </label>
+                    <label>Equipo con Falla
+                        <select id="mantEquipo" required></select>
+                    </label>
+                    <label>Descripción del Problema
+                        <input type="text" id="mantFalla" placeholder="Ej. Canal 1 sin señal o perilla dañada" required>
+                    </label>
+                    <button type="submit" class="btn btn-danger">Enviar Reporte</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Bitácora Técnica de Mantenimientos</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Sala / Mesa</th>
+                                <th>Equipo (Serie)</th>
+                                <th>Falla Reportada</th>
+                                <th>Reportó</th>
+                                <th>Estado</th>
+                                <th class="solo-admin oculto">Gestión</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMantenimientos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/app.js"></script>
+</body>
+</html>

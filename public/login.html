@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Laboratorios de Electrónica ITT</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="badge-itt">TecNM · Campus Tijuana</span>
+            <h1>Laboratorios de Electrónica</h1>
+            <p>Control de Caseta, Mesas y Mantenimiento</p>
+        </div>
+
+        <form id="formLogin" class="form-stack">
+            <label>Matrícula, Nómina o Correo Institucional
+                <input type="text" id="identificador" placeholder="Ej. 23210450 o encargado@tijuana.tecnm.mx" required>
+            </label>
+
+            <label>Contraseña
+                <input type="password" id="password" placeholder="••••••••" required>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Entrar al Sistema</button>
+        </form>
+
+        <div id="mensajeLogin" class="msg-box oculto"></div>
+
+        <p class="auth-footer">
+            ¿Aún no tienes cuenta? <a href="/registro.html">Regístrate aquí</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('formLogin').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('mensajeLogin');
+            msg.className = 'msg-box oculto';
+
+            const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    identificador: document.getElementById('identificador').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                window.location.href = '/index.html';
+            } else {
+                msg.textContent = data.error || 'Error al iniciar sesión';
+                msg.className = 'msg-box msg-error';
+            }
+        });
+    </script>
+</body>
+</html>

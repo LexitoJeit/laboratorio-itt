@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Estudiantes - Laboratorios de Electrónica ITT</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="badge-itt">TecNM · Campus Tijuana</span>
+            <h1>Crear Cuenta de Estudiante</h1>
+            <p>Acceso a consulta de inventario, mesas y préstamos</p>
+        </div>
+
+        <form id="formRegistro" class="form-stack">
+            <label>Nombre Completo
+                <input type="text" id="nombre" placeholder="Ej. Angel Hernandez Dominguez" required>
+            </label>
+
+            <label>Número de Control (Matrícula)
+                <input type="text" id="matricula" placeholder="Ej. 23210450" required>
+            </label>
+
+            <label>Correo Institucional
+                <input type="email" id="correo" placeholder="nombre@tectijuana.edu.mx" required>
+            </label>
+
+            <label>Contraseña
+                <input type="password" id="password" minlength="6" placeholder="Mínimo 6 caracteres" required>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block">Registrar Cuenta</button>
+        </form>
+
+        <div id="mensajeRegistro" class="msg-box oculto"></div>
+
+        <p class="auth-footer">
+            ¿Ya tienes cuenta? <a href="/login.html">Inicia sesión</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('formRegistro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = document.getElementById('mensajeRegistro');
+            msg.className = 'msg-box oculto';
+
+            const res = await fetch('/api/registro', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nombre: document.getElementById('nombre').value,
+                    matricula_o_nomina: document.getElementById('matricula').value,
+                    correo: document.getElementById('correo').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                msg.textContent = data.mensaje;
+                msg.className = 'msg-box msg-ok';
+                setTimeout(() => { window.location.href = '/login.html'; }, 1400);
+            } else {
+                msg.textContent = data.error || 'Error al registrar';
+                msg.className = 'msg-box msg-error';
+            }
+        });
+    </script>
+</body>
+</html>
