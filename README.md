@@ -119,14 +119,13 @@ laboratorio-itt/
 
 ## ⚙️ Instalación y Ejecución Local
 
-### 1. Clonar el repositorio e instalar dependencias
-Abre una terminal, ubícate en la carpeta donde guardas tus proyectos (por ejemplo, `cd C:\Proyectos`) y ejecuta:
-
-```bash
-git clone https://github.com/LexitoJeit/laboratorio-itt.git
-cd laboratorio-itt
-npm install
-```
+### 1. Descargar el proyecto e instalar dependencias
+1. En la parte superior de este repositorio en GitHub, haz clic en el botón verde **`<> Code`** y selecciona **Download ZIP**.
+2. Extrae el archivo ZIP en tu carpeta de proyectos (por ejemplo, `C:\Proyecto`).
+3. Abre una terminal dentro de la carpeta extraída (`laboratorio-itt-main`) e instala las dependencias automáticamente leyendo el `package.json`:
+   ```bash
+   npm install
+   ```
 
 *(Si se instala desde cero sin `package.json`, ejecuta):*
 ```bash
