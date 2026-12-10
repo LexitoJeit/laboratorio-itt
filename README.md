@@ -14,10 +14,34 @@ Diseñado para eliminar las bitácoras en papel y los tiempos muertos en caseta:
 
 ## 🚀 Características Principales
 
-- **Control de Acceso y Roles (`usuarios`):** Registro exclusivo para alumnos y promoción controlada de administradores directamente desde MySQL (`rol = 'administrador'`), con contraseñas encriptadas mediante `bcrypt` y manejo de sesiones HTTP seguras (`express-session`).
+- **Control de Acceso y Roles (`usuarios`):** Registro web exclusivo para alumnos (`rol = 'estudiante'`) y promoción controlada de administradores únicamente desde MySQL (`rol = 'administrador'`), con contraseñas encriptadas mediante `bcrypt` y manejo de sesiones HTTP seguras (`express-session`).
 - **Caseta e Inventario (`materiales`):** Búsqueda instantánea por nombre y filtrado por categoría (*instrumento, puntas, herramienta, componente*), control de stock en tiempo real, diferenciación automática entre material de devolución y consumible, carga/descarga de **Datasheets en PDF** e **importación/exportación masiva en Excel (`.xlsx`)** sincronizada a la zona horaria de Tijuana (`America/Tijuana`).
 - **Vales de Préstamo y Solicitudes Previas (`prestamos` y `detalle_prestamo`):** Los estudiantes arman su solicitud previa indicando el laboratorio destino (`analogica`, `digital`, `potencia`). El encargado aprueba o rechaza en ventanilla —o genera vales directos— con actualización transaccional del inventario y control de devoluciones.
 - **Estaciones Fijas por Laboratorio y Mantenimiento (`equipos_mesa` y `mantenimientos`):** Visualización de las **8 mesas por sala** (Analógica, Digital y Potencia) con el estado operativo de cada equipo (*Operativo*, *En Revisión*, *Fuera de Servicio*), carga de manuales técnicos en PDF por equipo y bitácora de fallas que actualiza el estado del equipo automáticamente al reportarse y al resolverse.
+
+---
+
+## 🖥️ Guía de Módulos y Funcionalidades por Rol
+
+La plataforma está organizada en **4 módulos principales** accesibles desde la barra de navegación superior, adaptando las herramientas disponibles según el rol del usuario (`ESTUDIANTE` o `ADMINISTRADOR`):
+
+### 1. 📦 Caseta e Inventario
+- **Vista General:** Tabla interactiva con búsqueda instantánea por nombre y filtro por categoría (*Instrumento, Puntas, Herramienta, Componente*), mostrando stock disponible vs. total y si el material es **Consumible** o de **Devolución**.
+- **Acciones de Estudiante:** Consulta disponibilidad en tiempo real antes de acudir a caseta y descarga las hojas de datos técnicas mediante el botón **Ver PDF**.
+- **Acciones de Administrador:** Alta de nuevos materiales, edición de cantidades, eliminación de registros, carga/reemplazo de archivos PDF (datasheets) e **importación/exportación masiva en Excel (`.xlsx`)**.
+
+### 2. 📋 Vales de Préstamo
+- **Flujo de Solicitud Previa (Estudiante):** Permite seleccionar el laboratorio destino (*Electrónica Analógica, Digital o de Potencia*), agregar los materiales y cantidades requeridas y enviar una solicitud en estado **Pendiente**, además de consultar el historial de sus propios vales.
+- **Gestión en Ventanilla (Administrador):** Visualización de todas las solicitudes pendientes y préstamos activos. Permite **Aprobar** (descontando automáticamente el stock disponible) o **Rechazar** solicitudes previas, crear vales directos en mostrador y registrar la **Devolución** (reintegrando el stock de los materiales no consumibles).
+
+### 3. 🖥️ Mesas por Laboratorio
+- **Distribución por Sala:** Selector para alternar entre los laboratorios de **Analógica**, **Digital** y **Potencia**, desplegando el equipamiento fijo asignado a cada una de las **8 mesas** de trabajo (osciloscopios, fuentes de poder, generadores de funciones, etc.).
+- **Acciones de Estudiante:** Verificación de qué mesas tienen equipo **Operativo**, **En Revisión** o **Fuera de Servicio**, y descarga de manuales de operación en PDF.
+- **Acciones de Administrador:** Cambio directo del estado operativo de cualquier instrumento de mesa y subida de sus manuales técnicos en PDF.
+
+### 4. 🔧 Mantenimiento
+- **Reportes de Falla (Estudiante y Administrador):** Formulario para levantar reportes indicando laboratorio, mesa, equipo afectado y descripción de la falla. Al enviarse, el equipo cambia automáticamente a estado **En Revisión**.
+- **Resolución Técnica (Administrador):** Bitácora centralizada de incidencias pendientes y resueltas; al marcar un reporte como **Resuelto**, el sistema registra la atención y devuelve el equipo a estado **Operativo**.
 
 ---
 
@@ -96,7 +120,7 @@ laboratorio-itt/
 ## ⚙️ Instalación y Ejecución Local
 
 ### 1. Clonar el repositorio e instalar dependencias
-Abre una terminal en VS Code o en tu sistema y ejecuta:
+Abre una terminal, ubícate en la carpeta donde guardas tus proyectos (por ejemplo, `cd C:\Proyectos`) y ejecuta:
 
 ```bash
 git clone https://github.com/LexitoJeit/laboratorio-itt.git
@@ -110,19 +134,25 @@ npm install express mysql2 express-session bcrypt dotenv multer exceljs
 npm install --save-dev nodemon
 ```
 
-### 2. Configurar la base de datos en MySQL Workbench
+### 2. Configurar la base de datos y usuario en MySQL Workbench
 1. Abre **MySQL Workbench** y conéctate a tu servidor local (`localhost`).
 2. Abre el archivo `Mysql_laboratorio_itt.sql` y ejecútalo completo (`Ctrl + Shift + Enter`) para crear la base `laboratorio_electronica_itt`, sus 6 tablas y los datos iniciales.
+3. Crea un usuario nuevo en MySQL con permisos sobre la base (o utiliza tu usuario local existente) para conectarlo desde la aplicación:
+   ```sql
+   CREATE USER 'usuario'@'localhost' IDENTIFIED BY 'password';
+   GRANT ALL PRIVILEGES ON laboratorio_electronica_itt.* TO 'usuario'@'localhost';
+   FLUSH PRIVILEGES;
+   ```
 
 ### 3. Configurar el archivo `.env` en la raíz del proyecto
-Edita el archivo `.env` con tus credenciales locales de MySQL:
+Reemplaza los valores de ejemplo (`usuario`, `"password"`, `"codigo"`) por el usuario y contraseña de MySQL que configuraste:
 
 ```env
 DB_HOST=localhost
 DB_USER=usuario
-DB_PASSWORD=tu_contraseña_mysql
+DB_PASSWORD="password"
 DB_NAME=laboratorio_electronica_itt
-SESSION_SECRET=una_clave_secreta_larga
+ADMIN_CODE="codigo"
 ```
 
 ### 4. Iniciar el servidor
@@ -141,19 +171,20 @@ Cuando aparezca en consola:
 Servidor corriendo en http://localhost:3000
 Conectado a MySQL: laboratorio_electronica_itt
 ```
-Abre **`http://localhost:3000/login.html`** en tu navegador.
+Abre **`http://localhost:3000`** en tu navegador.
 
-### 5. Activar una cuenta como Administrador (opcional)
-1. Registra un usuario desde `http://localhost:3000/registro.html`.
+### 5. Activar una cuenta como Administrador (desde MySQL)
+Por seguridad, todos los registros realizados desde `http://localhost:3000/registro.html` se crean únicamente como `estudiante`. Para asignar permisos de encargado de caseta a una cuenta:
+1. Registra la cuenta desde la interfaz web.
 2. En **MySQL Workbench**, ejecuta:
    ```sql
    USE laboratorio_electronica_itt;
-   UPDATE usuarios SET rol = 'administrador' WHERE matricula_o_nomina = 'TU_MATRICULA';
+   UPDATE usuarios SET rol = 'administrador' WHERE matricula_o_nomina = 'TU_MATRICULA_O_NOMINA';
    ```
-3. Cierra sesión en la página web y vuelve a iniciar sesión para acceder al panel completo de caseta.
+3. Cierra sesión en la página web y vuelve a iniciar sesión para acceder al panel administrativo completo.
 
 ---
 
 ## 👨‍💻 Autor
 
-- **Axel Coria Estrada** — Ingeniería Biomédica · Tecnológico Nacional de México Campus Tijuana (ITT)
+- **Axel Coria Estrada** — Tecnológía de Bases de Datos · Ingeniería Biomédica · Instituto Tecnológico de Tijuana
